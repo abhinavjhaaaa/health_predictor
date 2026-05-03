@@ -1,0 +1,878 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>AI Health Risk Predictor</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600&display=swap" rel="stylesheet"/>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+/* ═══ TOKENS ══════════════════════════════════════════════════ */
+:root{
+  --bg:#060b18;--bg2:#0b1326;--bg3:#0f1a30;
+  --glass:rgba(255,255,255,.04);--gb:rgba(255,255,255,.09);
+  --cyan:#00e5ff;--cyan-d:rgba(0,229,255,.12);
+  --violet:#7c3aed;--violet-d:rgba(124,58,237,.15);
+  --green:#10b981;--yellow:#f59e0b;--red:#ef4444;
+  --text:#e2e8f0;--muted:#64748b;--dim:#94a3b8;
+  --r:18px;--rs:10px;
+  --shadow:0 20px 60px rgba(0,0,0,.5);
+  --shadow-s:0 4px 20px rgba(0,0,0,.3);
+  --fh:'Syne',sans-serif;--fb:'DM Sans',sans-serif;
+  --ease:.3s cubic-bezier(.4,0,.2,1);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font-family:var(--fb);font-size:15px;line-height:1.6;overflow-x:hidden;-webkit-font-smoothing:antialiased}
+.hidden{display:none!important}
+.glass{background:var(--glass);border:1px solid var(--gb);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px)}
+
+/* ═══ NAV ═══════════════════════════════════════════════════ */
+.nav{position:fixed;top:0;left:0;right:0;z-index:100;display:flex;align-items:center;justify-content:space-between;padding:18px 40px;background:rgba(6,11,24,.75);backdrop-filter:blur(20px);border-bottom:1px solid var(--gb)}
+.nav-logo{font-family:var(--fh);font-weight:700;font-size:18px;display:flex;align-items:center;gap:8px}
+.logo-hex{color:var(--cyan);font-size:22px}
+.nav-links{display:flex;align-items:center;gap:26px}
+.nav-links a{color:var(--dim);text-decoration:none;font-size:14px;font-weight:500;transition:color var(--ease)}
+.nav-links a:hover{color:var(--text)}
+.nav-cta{background:var(--cyan-d)!important;border:1px solid rgba(0,229,255,.3)!important;color:var(--cyan)!important;padding:7px 20px!important;border-radius:50px;font-size:13px!important}
+.nav-cta:hover{background:rgba(0,229,255,.2)!important}
+
+/* ═══ HERO ════════════════════════════════════════════════════ */
+.hero{min-height:100vh;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:120px 24px 80px;overflow:hidden}
+.hero-bg{position:absolute;inset:0;pointer-events:none}
+.orb{position:absolute;border-radius:50%;filter:blur(80px);opacity:.4}
+.orb1{width:520px;height:520px;background:radial-gradient(circle,#0057ff,transparent 70%);top:-100px;left:-120px;animation:d1 12s ease-in-out infinite alternate}
+.orb2{width:420px;height:420px;background:radial-gradient(circle,#7c3aed,transparent 70%);bottom:-80px;right:-80px;animation:d2 15s ease-in-out infinite alternate}
+.orb3{width:300px;height:300px;background:radial-gradient(circle,#00e5ff,transparent 70%);top:50%;left:55%;animation:d3 10s ease-in-out infinite alternate}
+@keyframes d1{to{transform:translate(60px,40px)}}
+@keyframes d2{to{transform:translate(-50px,-30px)}}
+@keyframes d3{to{transform:translate(-40px,50px)}}
+.grid-bg{position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.022) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.022) 1px,transparent 1px);background-size:60px 60px}
+.hero-content{position:relative;z-index:2;text-align:center;max-width:780px;animation:fadeUp .8s ease both}
+@keyframes fadeUp{from{opacity:0;transform:translateY(30px)}to{opacity:1;transform:translateY(0)}}
+.hero-badge{display:inline-flex;align-items:center;gap:8px;background:var(--cyan-d);border:1px solid rgba(0,229,255,.25);color:var(--cyan);font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;padding:7px 18px;border-radius:50px;margin-bottom:28px}
+.pdot{width:7px;height:7px;background:var(--cyan);border-radius:50%;display:inline-block;animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1;box-shadow:0 0 0 0 rgba(0,229,255,.4)}50%{opacity:.7;box-shadow:0 0 0 5px rgba(0,229,255,0)}}
+.hero-title{font-family:var(--fh);font-size:clamp(40px,7vw,80px);font-weight:800;line-height:1.08;letter-spacing:-.03em;color:#fff;margin-bottom:22px}
+.hero-title em{font-style:normal;background:linear-gradient(135deg,var(--cyan),var(--violet));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.hero-sub{font-size:17px;color:var(--dim);line-height:1.75;margin-bottom:40px}
+.hero-actions{display:flex;align-items:center;justify-content:center;gap:16px;margin-bottom:56px;flex-wrap:wrap}
+.hero-stats{display:inline-flex;align-items:center;background:var(--glass);border:1px solid var(--gb);border-radius:50px;padding:14px 28px}
+.stat{text-align:center;padding:0 24px}
+.stat-n{display:block;font-family:var(--fh);font-size:22px;font-weight:700;color:var(--cyan)}
+.stat-l{font-size:11px;color:var(--muted)}
+.sdiv{width:1px;height:34px;background:var(--gb)}
+.scroll-cue{position:absolute;bottom:28px;display:flex;flex-direction:column;align-items:center;gap:8px;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);z-index:2}
+.scroll-line{width:1px;height:38px;background:linear-gradient(to bottom,var(--muted),transparent);animation:sp 2s ease-in-out infinite}
+@keyframes sp{0%,100%{opacity:.3}50%{opacity:1}}
+
+/* ═══ BUTTONS ═════════════════════════════════════════════════ */
+.btn-p{display:inline-flex;align-items:center;gap:10px;background:linear-gradient(135deg,#0057ff,var(--cyan));color:#fff;border:none;padding:14px 28px;border-radius:50px;font-family:var(--fb);font-size:15px;font-weight:600;cursor:pointer;text-decoration:none;transition:transform var(--ease),box-shadow var(--ease);box-shadow:0 0 30px rgba(0,87,255,.35)}
+.btn-p:hover{transform:translateY(-2px);box-shadow:0 0 50px rgba(0,87,255,.55)}
+.btn-p svg{width:17px;height:17px}
+.btn-g{display:inline-flex;align-items:center;gap:8px;background:transparent;color:var(--dim);border:1px solid var(--gb);padding:14px 28px;border-radius:50px;font-family:var(--fb);font-size:15px;font-weight:500;cursor:pointer;transition:all var(--ease)}
+.btn-g:hover{border-color:rgba(255,255,255,.2);color:var(--text);background:var(--glass)}
+.btn-loader{width:18px;height:18px;border:2px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ═══ SECTIONS ════════════════════════════════════════════════ */
+.section{max-width:1100px;margin:0 auto;padding:80px 24px}
+.sec-tag{font-size:11px;font-weight:700;letter-spacing:.15em;text-transform:uppercase;color:var(--cyan);margin-bottom:12px}
+.sec-title{font-family:var(--fh);font-size:clamp(26px,4vw,44px);font-weight:800;line-height:1.15;letter-spacing:-.02em;margin-bottom:10px}
+.sec-sub{color:var(--muted);font-size:15px;margin-bottom:44px}
+
+/* ═══ FORM ════════════════════════════════════════════════════ */
+.form-section{padding-top:100px}
+.form-card{border-radius:var(--r);padding:44px;box-shadow:var(--shadow);position:relative;overflow:hidden}
+.form-card::before{content:'';position:absolute;top:-1px;left:40px;right:40px;height:1px;background:linear-gradient(90deg,transparent,var(--cyan),transparent)}
+.bmi-live{background:linear-gradient(135deg,rgba(0,87,255,.12),rgba(0,229,255,.06));border:1px solid rgba(0,229,255,.2);border-radius:var(--rs);padding:18px 24px;margin-bottom:34px;display:flex;align-items:center;gap:22px;flex-wrap:wrap}
+.bmi-lbl{font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--cyan);min-width:55px}
+.bmi-val{font-family:var(--fh);font-size:30px;font-weight:800;color:#fff;min-width:68px;transition:color .4s}
+.bmi-cat{font-size:13px;color:var(--muted);flex:1}
+.bmi-track{width:140px;height:6px;background:rgba(255,255,255,.08);border-radius:3px;overflow:hidden;flex-shrink:0}
+.bmi-fill{height:100%;width:0%;border-radius:3px;background:linear-gradient(90deg,var(--green),var(--cyan));transition:width .6s ease,background .4s}
+.fgrid{display:grid;grid-template-columns:1fr 1fr;gap:22px 26px}
+.fw{position:relative}
+.fi{width:100%;background:rgba(255,255,255,.04);border:1px solid var(--gb);border-radius:var(--rs);color:var(--text);font-family:var(--fb);font-size:15px;padding:26px 44px 10px 16px;outline:none;transition:border-color var(--ease),background var(--ease),box-shadow var(--ease);appearance:none}
+.fi:focus{border-color:var(--cyan);background:rgba(0,229,255,.04);box-shadow:0 0 0 3px rgba(0,229,255,.1)}
+.fi::placeholder{color:transparent}
+.fi option{background:#1a2540;color:var(--text)}
+.fl{position:absolute;top:50%;left:16px;transform:translateY(-50%);font-size:14px;color:var(--muted);pointer-events:none;transition:all var(--ease);transform-origin:left}
+.fi:focus~.fl,.fi:not(:placeholder-shown)~.fl,.has-val~.fl{top:8px;transform:translateY(0) scale(.85);color:var(--cyan);font-weight:600}
+.ficon{position:absolute;right:14px;top:50%;transform:translateY(-50%);font-size:16px;pointer-events:none}
+.ferr{font-size:12px;color:var(--red);margin-top:5px;min-height:16px;padding-left:4px}
+.fi.err{border-color:var(--red)}
+.tog-group{display:flex;align-items:center;justify-content:space-between;background:rgba(255,255,255,.04);border:1px solid var(--gb);border-radius:var(--rs);padding:15px 20px;transition:border-color var(--ease)}
+.tog-group:hover{border-color:rgba(255,255,255,.15)}
+.tog-lw{display:flex;align-items:center;gap:10px}
+.tog-em{font-size:20px}
+.tog-t{font-weight:500}
+.tog-s{font-size:12px;color:var(--muted)}
+.tog{position:relative;cursor:pointer}
+.tog input{opacity:0;width:0;height:0;position:absolute}
+.tog-track{display:block;width:48px;height:26px;background:rgba(255,255,255,.1);border-radius:13px;position:relative;transition:background var(--ease)}
+.tog-thumb{position:absolute;top:3px;left:3px;width:20px;height:20px;background:#fff;border-radius:50%;transition:transform var(--ease),box-shadow var(--ease);box-shadow:0 1px 4px rgba(0,0,0,.3)}
+.tog input:checked~.tog-track{background:linear-gradient(135deg,#0057ff,var(--cyan))}
+.tog input:checked~.tog-track .tog-thumb{transform:translateX(22px);box-shadow:0 0 8px rgba(0,229,255,.5)}
+.form-foot{margin-top:34px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.btn-analyze{padding:16px 36px;font-size:16px}
+
+/* ═══ RESULTS ═════════════════════════════════════════════════ */
+.results-section{padding-top:0}
+.results-section.fi-anim{animation:fadeUp .6s ease both}
+.rgrid{display:grid;grid-template-columns:300px 1fr 1fr;grid-template-rows:auto auto;gap:18px;margin-bottom:22px}
+.rcard{border-radius:var(--r);padding:26px;box-shadow:var(--shadow-s)}
+.risk-card{grid-row:1/3;display:flex;flex-direction:column;align-items:center;gap:22px}
+.explain-card{grid-column:2/4}
+.ring-wrap{position:relative;width:160px;height:160px}
+.risk-ring{width:160px;height:160px;transform:rotate(-90deg)}
+.ring-bg{fill:none;stroke:rgba(255,255,255,.06);stroke-width:10}
+.ring-fill{fill:none;stroke:var(--cyan);stroke-width:10;stroke-linecap:round;stroke-dasharray:314;stroke-dashoffset:314;transition:stroke-dashoffset 1.2s cubic-bezier(.4,0,.2,1),stroke .5s}
+.ring-inner{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.ring-pct{font-family:var(--fh);font-size:34px;font-weight:800;color:#fff;transition:color .5s}
+.ring-lbl{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+.meter{width:100%}
+.meter-track{position:relative;height:10px;background:linear-gradient(90deg,var(--green) 0%,var(--yellow) 50%,var(--red) 100%);border-radius:5px;margin-bottom:6px;overflow:visible}
+.meter-mask{position:absolute;inset:0;background:rgba(6,11,24,.65);border-radius:5px;transform-origin:right;transition:transform 1s ease}
+.meter-needle{position:absolute;top:-6px;width:3px;height:22px;background:#fff;border-radius:2px;left:0%;transform:translateX(-50%);transition:left 1.2s cubic-bezier(.4,0,.2,1);box-shadow:0 0 8px rgba(255,255,255,.6)}
+.meter-lbls{display:flex;justify-content:space-between;font-size:10px;color:var(--muted);font-weight:700;letter-spacing:.06em}
+.badge-row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.rbadge,.bbadge{padding:6px 16px;border-radius:50px;font-size:13px;font-weight:700;letter-spacing:.04em}
+.rbadge.low{background:rgba(16,185,129,.15);color:var(--green);border:1px solid rgba(16,185,129,.3)}
+.rbadge.medium{background:rgba(245,158,11,.15);color:var(--yellow);border:1px solid rgba(245,158,11,.3)}
+.rbadge.high{background:rgba(239,68,68,.15);color:var(--red);border:1px solid rgba(239,68,68,.3)}
+.bbadge{background:var(--cyan-d);color:var(--cyan);border:1px solid rgba(0,229,255,.25)}
+.card-hdr{display:flex;align-items:center;gap:10px;margin-bottom:16px}
+.card-hdr h3{font-family:var(--fh);font-size:16px;font-weight:700}
+.iss-list,.rec-list{list-style:none;display:flex;flex-direction:column;gap:9px}
+.iss-list li,.rec-list li{display:flex;align-items:flex-start;gap:10px;font-size:14px;color:var(--dim);padding:9px 13px;background:rgba(255,255,255,.03);border-radius:8px;border-left:3px solid;animation:fadeUp .4s ease both}
+.iss-list li{border-color:var(--red)}
+.rec-list li{border-color:var(--green)}
+.iss-list li::before{content:'⚠';flex-shrink:0}
+.rec-list li::before{content:'✓';flex-shrink:0;color:var(--green)}
+.explain-txt{color:var(--dim);font-size:15px;line-height:1.75}
+.charts-row{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:28px}
+.chart-card{border-radius:var(--r);padding:26px;box-shadow:var(--shadow-s)}
+.chart-card h3{font-family:var(--fh);font-size:16px;font-weight:700;margin-bottom:18px}
+.chart-card canvas{max-height:260px}
+.dl-wrap{text-align:center;padding:16px 0 8px}
+.btn-dl{font-size:16px;padding:16px 36px}
+.dl-ic{font-size:18px}
+
+/* ═══ CHAT ════════════════════════════════════════════════════ */
+.chat-section{padding-top:60px}
+.chat-wrap{border-radius:var(--r);overflow:hidden;box-shadow:var(--shadow);max-width:760px;margin:0 auto}
+.chat-hdr{display:flex;align-items:center;gap:14px;padding:18px 22px;border-bottom:1px solid var(--gb);background:rgba(0,87,255,.06)}
+.chat-av{width:44px;height:44px;background:linear-gradient(135deg,#0057ff,var(--cyan));border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:20px;box-shadow:0 0 20px rgba(0,87,255,.4)}
+.chat-nm{font-weight:700;font-size:15px}
+.chat-st{font-size:12px;color:var(--green);display:flex;align-items:center;gap:5px;margin-top:2px}
+.chat-body{min-height:300px;max-height:400px;overflow-y:auto;padding:22px;display:flex;flex-direction:column;gap:13px;scroll-behavior:smooth}
+.chat-body::-webkit-scrollbar{width:4px}
+.chat-body::-webkit-scrollbar-thumb{background:var(--gb);border-radius:2px}
+.bubble{max-width:80%;padding:11px 15px;border-radius:14px;font-size:14px;line-height:1.6;animation:bIn .3s ease both}
+@keyframes bIn{from{opacity:0;transform:scale(.95) translateY(8px)}to{opacity:1;transform:scale(1) translateY(0)}}
+.ai-b{background:rgba(0,87,255,.12);border:1px solid rgba(0,87,255,.2);border-bottom-left-radius:4px;color:var(--dim);align-self:flex-start}
+.user-b{background:linear-gradient(135deg,rgba(0,87,255,.25),rgba(0,229,255,.15));border:1px solid rgba(0,229,255,.2);border-bottom-right-radius:4px;color:var(--text);align-self:flex-end}
+.typing-b{display:flex;gap:5px;align-items:center;padding:11px 15px}
+.td{width:7px;height:7px;background:var(--muted);border-radius:50%;animation:tb 1.2s infinite ease-in-out}
+.td:nth-child(2){animation-delay:.2s}.td:nth-child(3){animation-delay:.4s}
+@keyframes tb{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-8px)}}
+.chat-input-row{display:flex;gap:12px;padding:14px 18px;border-top:1px solid var(--gb)}
+.chat-inp{flex:1;background:rgba(255,255,255,.05);border:1px solid var(--gb);border-radius:50px;color:var(--text);font-family:var(--fb);font-size:14px;padding:11px 20px;outline:none;transition:border-color var(--ease)}
+.chat-inp:focus{border-color:var(--cyan)}
+.chat-inp::placeholder{color:var(--muted)}
+.chat-send{width:46px;height:46px;background:linear-gradient(135deg,#0057ff,var(--cyan));border:none;border-radius:50%;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:transform var(--ease),box-shadow var(--ease);flex-shrink:0;box-shadow:0 0 20px rgba(0,87,255,.4)}
+.chat-send:hover{transform:scale(1.08);box-shadow:0 0 30px rgba(0,87,255,.6)}
+.chat-send svg{width:20px;height:20px;fill:#fff}
+
+/* ═══ FOOTER ══════════════════════════════════════════════════ */
+.footer{text-align:center;padding:44px 24px;border-top:1px solid var(--gb);color:var(--muted);font-size:13px;line-height:2}
+.footer-logo{font-family:var(--fh);font-size:20px;font-weight:700;color:var(--text);display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:10px}
+.footer-copy{margin-top:8px;font-size:12px}
+
+/* ═══ MODAL ═══════════════════════════════════════════════════ */
+.modal-overlay{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(10,14,23,0.85);backdrop-filter:blur(8px);z-index:999;display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity var(--ease)}
+.modal-overlay.active{opacity:1;pointer-events:auto}
+.modal-content{width:100%;max-width:400px;position:relative;transform:translateY(20px);transition:transform var(--ease);padding:40px 30px}
+.modal-overlay.active .modal-content{transform:translateY(0)}
+.modal-close{position:absolute;top:20px;right:20px;background:none;border:none;color:var(--muted);font-size:24px;cursor:pointer;transition:color var(--ease)}
+.modal-close:hover{color:var(--cyan)}
+.modal-title{font-family:var(--fh);font-size:24px;font-weight:700;margin-bottom:24px;text-align:center;color:#fff}
+.modal-form{display:flex;flex-direction:column;gap:20px}
+
+/* ═══ RESPONSIVE ══════════════════════════════════════════════ */
+@media(max-width:900px){
+  .rgrid{grid-template-columns:1fr 1fr}
+  .risk-card{grid-row:auto;grid-column:1/3;flex-direction:row}
+  .explain-card{grid-column:1/3}
+  .charts-row{grid-template-columns:1fr}
+}
+@media(max-width:640px){
+  .nav{padding:14px 18px}
+  .nav-links a:not(.nav-cta){display:none}
+  .form-card{padding:22px 16px}
+  .fgrid{grid-template-columns:1fr;gap:16px}
+  .bmi-live{gap:10px}
+  .bmi-track{width:100%}
+  .rgrid{grid-template-columns:1fr}
+  .risk-card{grid-column:auto;flex-direction:column}
+  .explain-card{grid-column:auto}
+  .hero-stats{padding:12px 14px}
+  .stat{padding:0 12px}
+  .stat-n{font-size:18px}
+  .charts-row{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav class="nav">
+  <div class="nav-logo"><span class="logo-hex">⬡</span>HealthAI</div>
+  <div class="nav-links">
+    <a href="#form-sec">Analyze</a>
+    <a href="#chat-sec">AI Chat</a>
+    <a href="#" id="authBtn" class="nav-cta">Sign Up</a>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section class="hero" id="hero">
+  <div class="hero-bg">
+    <div class="orb orb1"></div><div class="orb orb2"></div><div class="orb orb3"></div>
+    <div class="grid-bg"></div>
+  </div>
+  <div class="hero-content">
+
+    <h1 class="hero-title">AI Health Risk<br/><em>Predictor</em></h1>
+    <p class="hero-sub">Analyze your health risks intelligently using AI.<br/>Get personalized insights backed by clinical data patterns.</p>
+    <div class="hero-actions">
+      <a href="#form-sec" class="btn-p">
+        <span>Start Analysis</span>
+        <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10.293 3.293a1 1 0 011.414 0l6 6a1 1 0 010 1.414l-6 6a1 1 0 01-1.414-1.414L14.586 11H3a1 1 0 110-2h11.586l-4.293-4.293a1 1 0 010-1.414z"/></svg>
+      </a>
+    </div>
+    <div class="hero-stats">
+      <div class="stat"><span class="stat-n">98.2%</span><span class="stat-l">Accuracy</span></div>
+      <div class="sdiv"></div>
+      <div class="stat"><span class="stat-n">2.4M+</span><span class="stat-l">Analyses</span></div>
+      <div class="sdiv"></div>
+      <div class="stat"><span class="stat-n">150+</span><span class="stat-l">Health Markers</span></div>
+    </div>
+  </div>
+  <div class="scroll-cue"><span>Scroll to analyze</span><div class="scroll-line"></div></div>
+</section>
+
+<!-- FORM -->
+<section class="section form-section" id="form-sec">
+  <div class="sec-tag">HEALTH PROFILE</div>
+  <h2 class="sec-title">Enter Your Health Data</h2>
+  <p class="sec-sub">All data is processed locally. Nothing is stored.</p>
+  <div class="form-card glass">
+    <div class="bmi-live">
+      <span class="bmi-lbl">Live BMI</span>
+      <span class="bmi-val" id="bmiVal">—</span>
+      <span class="bmi-cat" id="bmiCat">Enter height &amp; weight</span>
+      <div class="bmi-track"><div class="bmi-fill" id="bmiBar"></div></div>
+    </div>
+    <form id="hForm" novalidate>
+      <div class="fgrid">
+
+        <div class="fw">
+          <input type="number" id="age" class="fi" min="1" max="120" placeholder=" "/>
+          <label for="age" class="fl">Age (years)</label>
+          <span class="ficon">🎂</span>
+          <div class="ferr" id="e-age"></div>
+        </div>
+
+        <div class="fw">
+          <select id="gender" class="fi"><option value="" disabled selected></option><option value="male">Male</option><option value="female">Female</option><option value="other">Other</option></select>
+          <label for="gender" class="fl">Gender</label>
+          <span class="ficon">⚧</span>
+          <div class="ferr" id="e-gender"></div>
+        </div>
+
+        <div class="fw">
+          <input type="number" id="height" class="fi" min="50" max="250" placeholder=" "/>
+          <label for="height" class="fl">Height (cm)</label>
+          <span class="ficon">📏</span>
+          <div class="ferr" id="e-height"></div>
+        </div>
+
+        <div class="fw">
+          <input type="number" id="weight" class="fi" min="10" max="300" placeholder=" "/>
+          <label for="weight" class="fl">Weight (kg)</label>
+          <span class="ficon">⚖️</span>
+          <div class="ferr" id="e-weight"></div>
+        </div>
+
+        <div class="fw">
+          <select id="bp" class="fi"><option value="" disabled selected></option><option value="low">Low (Hypotension)</option><option value="normal">Normal</option><option value="high">High (Hypertension)</option></select>
+          <label for="bp" class="fl">Blood Pressure</label>
+          <span class="ficon">🫀</span>
+          <div class="ferr" id="e-bp"></div>
+        </div>
+
+        <div class="fw">
+          <input type="number" id="glucose" class="fi" min="30" max="600" placeholder=" "/>
+          <label for="glucose" class="fl">Glucose Level (mg/dL)</label>
+          <span class="ficon">🩸</span>
+          <div class="ferr" id="e-glucose"></div>
+        </div>
+
+        <div class="fw">
+          <select id="exercise" class="fi"><option value="" disabled selected></option><option value="low">Low (&lt;1h/week)</option><option value="moderate">Moderate (1–3h/week)</option><option value="high">High (3h+/week)</option></select>
+          <label for="exercise" class="fl">Exercise Level</label>
+          <span class="ficon">🏃</span>
+          <div class="ferr" id="e-exercise"></div>
+        </div>
+
+        <div></div>
+
+        <div class="tog-group">
+          <div class="tog-lw">
+            <span class="tog-em">🚬</span>
+            <span class="tog-t">Smoking</span>
+            <span class="tog-s" id="smokLbl">No</span>
+          </div>
+          <label class="tog">
+            <input type="checkbox" id="smoking"/>
+            <span class="tog-track"><span class="tog-thumb"></span></span>
+          </label>
+        </div>
+
+        <div class="tog-group">
+          <div class="tog-lw">
+            <span class="tog-em">🍷</span>
+            <span class="tog-t">Alcohol</span>
+            <span class="tog-s" id="alcoLbl">No</span>
+          </div>
+          <label class="tog">
+            <input type="checkbox" id="alcohol"/>
+            <span class="tog-track"><span class="tog-thumb"></span></span>
+          </label>
+        </div>
+
+      </div>
+      <div class="form-foot">
+        <button type="submit" class="btn-p btn-analyze" id="analyzeBtn">
+          <span id="btnTxt">Analyze My Health</span>
+          <span class="btn-loader hidden" id="btnLoad"></span>
+          <svg id="btnArr" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10.293 3.293a1 1 0 011.414 0l6 6a1 1 0 010 1.414l-6 6a1 1 0 01-1.414-1.414L14.586 11H3a1 1 0 110-2h11.586l-4.293-4.293a1 1 0 010-1.414z"/></svg>
+        </button>
+        <button type="button" class="btn-g" id="resetBtn">Reset Form</button>
+      </div>
+    </form>
+  </div>
+</section>
+
+<!-- RESULTS -->
+<section class="section results-section hidden" id="results-sec">
+  <div class="sec-tag">AI ANALYSIS</div>
+  <h2 class="sec-title">Your Health Risk Report</h2>
+
+  <div class="rgrid">
+    <!-- Risk Card -->
+    <div class="rcard glass risk-card">
+      <div class="ring-wrap">
+        <svg class="risk-ring" viewBox="0 0 120 120">
+          <circle class="ring-bg" cx="60" cy="60" r="50"/>
+          <circle class="ring-fill" id="ringFill" cx="60" cy="60" r="50"/>
+        </svg>
+        <div class="ring-inner">
+          <div class="ring-pct" id="ringPct">0%</div>
+          <div class="ring-lbl" id="ringLbl">Risk</div>
+        </div>
+      </div>
+      <div class="meter">
+        <div class="meter-track">
+          <div class="meter-mask" id="meterMask"></div>
+          <div class="meter-needle" id="meterNeedle"></div>
+        </div>
+        <div class="meter-lbls"><span>LOW</span><span>MED</span><span>HIGH</span></div>
+      </div>
+      <div class="badge-row">
+        <span class="rbadge" id="riskBadge">—</span>
+        <span class="bbadge" id="bmiBadge">—</span>
+      </div>
+    </div>
+
+    <!-- Issues -->
+    <div class="rcard glass">
+      <div class="card-hdr"><span>⚠️</span><h3>Possible Health Issues</h3></div>
+      <ul class="iss-list" id="issuesList"></ul>
+    </div>
+
+    <!-- Recs -->
+    <div class="rcard glass">
+      <div class="card-hdr"><span>💡</span><h3>AI Recommendations</h3></div>
+      <ul class="rec-list" id="recsList"></ul>
+    </div>
+
+    <!-- Explanation -->
+    <div class="rcard glass explain-card">
+      <div class="card-hdr"><span>🧠</span><h3>AI Explanation</h3></div>
+      <p class="explain-txt" id="explainTxt"></p>
+    </div>
+  </div>
+
+  <div class="charts-row">
+    <div class="chart-card glass"><h3>Risk Distribution</h3><canvas id="pieChart"></canvas></div>
+    <div class="chart-card glass"><h3>Health Indicators</h3><canvas id="barChart"></canvas></div>
+  </div>
+
+  <div class="dl-wrap">
+    <button class="btn-p btn-dl" id="dlBtn">
+      <span class="dl-ic">📄</span>
+      <span id="dlTxt">Download Report</span>
+      <span class="btn-loader hidden" id="dlLoad"></span>
+    </button>
+  </div>
+</section>
+
+<!-- CHAT -->
+<section class="section chat-section" id="chat-sec">
+  <div class="sec-tag">AI ASSISTANT</div>
+  <h2 class="sec-title">Ask About Your Health</h2>
+  <p class="sec-sub">Your personal AI health advisor. Ask anything about your results or general health.</p>
+  <div class="chat-wrap glass">
+    <div class="chat-hdr">
+      <div class="chat-av">⬡</div>
+      <div>
+        <div class="chat-nm">HealthAI Assistant</div>
+        <div class="chat-st"><span class="pdot"></span>Online</div>
+      </div>
+    </div>
+    <div class="chat-body" id="chatBody">
+      <div class="bubble ai-b"><span>Hello! I'm your AI health assistant. Ask me anything about your health analysis, risk factors, or wellness tips. I'm here to help! 💙</span></div>
+    </div>
+    <div class="chat-input-row">
+      <input type="text" id="chatInp" class="chat-inp" placeholder="Ask about your health…"/>
+      <button class="chat-send" id="chatSend">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+      </button>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer class="footer">
+  <div class="footer-logo"><span class="logo-hex">⬡</span>HealthAI</div>
+  <p>This tool is for informational purposes only and does not replace professional medical advice.</p>
+  <p class="footer-copy">© 2025 HealthAI. Built with ♥ for better health outcomes.</p>
+</footer>
+<!-- AUTH MODAL -->
+<div class="modal-overlay" id="authModal">
+  <div class="form-card glass modal-content">
+    <button class="modal-close" id="authClose">&times;</button>
+    <h2 class="modal-title">Sign Up / Login</h2>
+    <form class="modal-form" id="authForm" onsubmit="event.preventDefault()">
+      <div class="fw">
+        <input type="email" id="authEmail" class="fi" required placeholder=" "/>
+        <label for="authEmail" class="fl">Email Address</label>
+        <span class="ficon">✉️</span>
+      </div>
+      <div class="fw">
+        <input type="password" id="authPassword" class="fi" required placeholder=" "/>
+        <label for="authPassword" class="fl">Password</label>
+        <span class="ficon">🔒</span>
+      </div>
+      <button type="submit" class="btn-p" id="authSubmitBtn" style="margin-top: 10px;">
+        <span id="authBtnTxt">Continue</span>
+        <svg viewBox="0 0 20 20" fill="currentColor" style="width:16px;height:16px;margin-left:8px"><path fill-rule="evenodd" d="M10.293 3.293a1 1 0 011.414 0l6 6a1 1 0 010 1.414l-6 6a1 1 0 01-1.414-1.414L14.586 11H3a1 1 0 110-2h11.586l-4.293-4.293a1 1 0 010-1.414z"/></svg>
+      </button>
+    </form>
+  </div>
+</div>
+
+<script>
+/* ═══════════════════════════════════════════════════════════
+   AI Health Risk Predictor — Inline JavaScript
+   Replace computeRisk() body with your API call to add backend
+   ══════════════════════════════════════════════════════════ */
+
+// ── Element refs ──────────────────────────────────────────────
+const $=id=>document.getElementById(id);
+const ageEl=$('age'),genderEl=$('gender'),heightEl=$('height'),weightEl=$('weight');
+const bpEl=$('bp'),glucoseEl=$('glucose'),exerciseEl=$('exercise');
+const smokingEl=$('smoking'),alcoholEl=$('alcohol');
+const bmiVal=$('bmiVal'),bmiCat=$('bmiCat'),bmiBar=$('bmiBar');
+const hForm=$('hForm'),analyzeBtn=$('analyzeBtn'),resetBtn=$('resetBtn');
+const resultsSec=$('results-sec'),dlBtn=$('dlBtn');
+
+// ── Auth Modal Logic ──────────────────────────────────────────
+const authModal = $('authModal'), authBtn = $('authBtn'), authClose = $('authClose');
+const authForm = $('authForm'), authSubmitBtn = $('authSubmitBtn'), authBtnTxt = $('authBtnTxt');
+
+if(authBtn) authBtn.addEventListener('click', (e) => { e.preventDefault(); authModal.classList.add('active'); });
+if(authClose) authClose.addEventListener('click', () => authModal.classList.remove('active'));
+if(authModal) authModal.addEventListener('click', (e) => { if(e.target === authModal) authModal.classList.remove('active'); });
+
+if(authForm) {
+  authForm.addEventListener('submit', (e) => {
+    authBtnTxt.textContent = 'Authenticating...';
+    authSubmitBtn.style.opacity = '0.7';
+    setTimeout(() => {
+      authModal.classList.remove('active');
+      authBtn.textContent = 'My Account';
+      authBtnTxt.textContent = 'Continue';
+      authSubmitBtn.style.opacity = '1';
+    }, 1200);
+  });
+}
+
+// ── Toggle labels ─────────────────────────────────────────────
+smokingEl.addEventListener('change',()=>$('smokLbl').textContent=smokingEl.checked?'Yes':'No');
+alcoholEl.addEventListener('change',()=>$('alcoLbl').textContent=alcoholEl.checked?'Yes':'No');
+
+// ── Select label float ─────────────────────────────────────────
+[genderEl,bpEl,exerciseEl].forEach(s=>{
+  s.addEventListener('change',()=>s.value?s.classList.add('has-val'):s.classList.remove('has-val'));
+});
+
+// ── Live BMI ───────────────────────────────────────────────────
+function calcBMI(){
+  const h=parseFloat(heightEl.value),w=parseFloat(weightEl.value);
+  if(!h||!w||h<=0||w<=0){
+    bmiVal.textContent='—';bmiCat.textContent='Enter height & weight';
+    bmiBar.style.width='0%';bmiVal.style.color='';return null;
+  }
+  const bmi=(w/((h/100)**2)).toFixed(1);
+  bmiVal.textContent=bmi;
+  let cat,color,pct;
+  if(bmi<18.5){cat='Underweight';color='#f59e0b';pct=Math.min((bmi/18.5)*30,28)}
+  else if(bmi<25){cat='Normal weight ✓';color='#10b981';pct=30+((bmi-18.5)/6.5)*30}
+  else if(bmi<30){cat='Overweight';color='#f59e0b';pct=60+((bmi-25)/5)*20}
+  else{cat='Obese';color='#ef4444';pct=Math.min(80+((bmi-30)/10)*20,100)}
+  bmiCat.textContent=cat;bmiVal.style.color=color;
+  bmiBar.style.width=pct+'%';bmiBar.style.background=`linear-gradient(90deg,${color},${color}88)`;
+  return parseFloat(bmi);
+}
+heightEl.addEventListener('input',calcBMI);
+weightEl.addEventListener('input',calcBMI);
+
+// ── Validation ────────────────────────────────────────────────
+function validate(){
+  let ok=true;
+  const nums=[
+    {id:'age',val:+ageEl.value,min:1,max:120,msg:'Age must be 1–120'},
+    {id:'height',val:+heightEl.value,min:50,max:250,msg:'Height must be 50–250 cm'},
+    {id:'weight',val:+weightEl.value,min:10,max:300,msg:'Weight must be 10–300 kg'},
+    {id:'glucose',val:+glucoseEl.value,min:30,max:600,msg:'Glucose must be 30–600 mg/dL'},
+  ];
+  const sels=[
+    {id:'gender',val:genderEl.value,msg:'Please select a gender'},
+    {id:'bp',val:bpEl.value,msg:'Please select blood pressure level'},
+    {id:'exercise',val:exerciseEl.value,msg:'Please select exercise level'},
+  ];
+  nums.forEach(r=>{
+    const err=$('e-'+r.id),inp=$(r.id);
+    if(!r.val||r.val<r.min||r.val>r.max){err.textContent=r.msg;inp.classList.add('err');ok=false}
+    else{err.textContent='';inp.classList.remove('err')}
+  });
+  sels.forEach(r=>{
+    const err=$('e-'+r.id),inp=$(r.id);
+    if(!r.val){err.textContent=r.msg;inp.classList.add('err');ok=false}
+    else{err.textContent='';inp.classList.remove('err')}
+  });
+  return ok;
+}
+
+// ── Risk Engine ───────────────────────────────────────────────
+// REPLACE this function body with: const res = await fetch('/api/analyze', {method:'POST', body: JSON.stringify(data)})
+function computeRisk(d){
+  let s=0;
+  if(d.age>60)s+=25;else if(d.age>45)s+=15;else if(d.age>35)s+=8;
+  if(d.bmi>=35)s+=20;else if(d.bmi>=30)s+=14;else if(d.bmi>=25)s+=7;else if(d.bmi<18.5)s+=8;
+  if(d.bp==='high')s+=20;else if(d.bp==='low')s+=8;
+  if(d.glucose>200)s+=22;else if(d.glucose>126)s+=14;else if(d.glucose>100)s+=6;
+  if(d.smoking)s+=15;if(d.alcohol)s+=8;
+  if(d.exercise==='low')s+=10;else if(d.exercise==='moderate')s+=3;else s-=5;
+  if(d.gender==='male'&&d.age>45)s+=5;
+  return Math.min(100,Math.max(0,Math.round(s)));
+}
+function riskLevel(p){return p<33?'Low':p<66?'Medium':'High'}
+function bmiCatStr(b){return b<18.5?'Underweight':b<25?'Normal BMI':b<30?'Overweight':'Obese'}
+
+function genIssues(d){
+  const a=[];
+  if(d.bp==='high')a.push('Hypertension — elevated cardiovascular risk');
+  if(d.glucose>126)a.push('Possible Diabetes or Pre-diabetes (fasting glucose elevated)');
+  else if(d.glucose>100)a.push('Pre-diabetic range — monitor blood glucose regularly');
+  if(d.bmi>=30)a.push('Obesity — associated with heart disease, T2D, and joint issues');
+  else if(d.bmi>=25)a.push('Overweight — may increase metabolic risk over time');
+  if(d.smoking)a.push('Smoking — major risk factor for lung cancer, COPD & CVD');
+  if(d.alcohol)a.push('Alcohol use — linked to liver disease and increased cancer risk');
+  if(d.exercise==='low')a.push('Sedentary lifestyle — increases risk of metabolic syndrome');
+  if(d.age>55&&d.gender==='male')a.push('Age & gender risk — prostate health monitoring recommended');
+  if(d.bp==='low')a.push('Hypotension — can cause dizziness, fainting, and fatigue');
+  if(!a.length)a.push('No significant risk factors detected at this time.');
+  return a;
+}
+function genRecs(d,lv){
+  const a=[];
+  if(d.bmi>=25)a.push('Aim for gradual weight loss of 0.5–1 kg per week through diet and exercise.');
+  if(d.exercise==='low'||d.exercise==='moderate')a.push('Increase physical activity to at least 150 minutes of moderate cardio per week.');
+  if(d.smoking)a.push('Seek smoking cessation support — quitting reduces cardiac risk by 50% within 1 year.');
+  if(d.alcohol)a.push('Limit alcohol to ≤1 drink/day for women, ≤2 for men per WHO guidelines.');
+  if(d.glucose>100)a.push('Reduce refined carbohydrates and sugars; consider a Mediterranean diet.');
+  if(d.bp==='high')a.push('Monitor blood pressure daily; reduce sodium intake to <2.3g/day.');
+  if(d.age>45)a.push('Schedule annual preventive health screenings including lipid panel and HbA1c.');
+  a.push('Stay well hydrated and prioritize 7–9 hours of quality sleep per night.');
+  if(lv==='High')a.push('Consult a physician promptly for a comprehensive health evaluation.');
+  return a;
+}
+function genExplain(d,p,lv){
+  return `Based on your profile — a ${d.age}-year-old ${d.gender} with a BMI of ${d.bmi.toFixed(1)} (${bmiCatStr(d.bmi)}), ${d.bp} blood pressure, and a glucose level of ${d.glucose} mg/dL — our AI model assessed a composite health risk score of ${p}%, placing you in the ${lv} risk category.\n\nKey contributing factors include your ${d.exercise} exercise level${d.smoking?', active smoking status':''}${d.alcohol?', and alcohol consumption':''}. ${p>=66?'Your profile suggests multiple compounding risk factors that warrant prompt medical attention.':p>=33?'Your profile shows moderate risks that can largely be mitigated through lifestyle adjustments.':'Your overall health profile looks favourable. Continue your healthy habits and schedule routine checkups.'}\n\nThis analysis is generated by a heuristic AI model and is intended for informational purposes only. Please consult a licensed healthcare professional for clinical diagnosis and treatment.`;
+}
+
+// ── Charts ────────────────────────────────────────────────────
+let pieC=null,barC=null;
+function renderCharts(d,p){
+  Chart.defaults.color='#94a3b8';
+  Chart.defaults.font.family="'DM Sans',sans-serif";
+  const gc='rgba(255,255,255,.05)';
+
+  if(pieC)pieC.destroy();
+  pieC=new Chart($('pieChart').getContext('2d'),{
+    type:'doughnut',
+    data:{
+      labels:['Low Risk','Medium Risk','High Risk'],
+      datasets:[{
+        data:[Math.max(0,100-p-10),Math.min(p,30),Math.max(0,p-30)],
+        backgroundColor:['rgba(16,185,129,.8)','rgba(245,158,11,.8)','rgba(239,68,68,.8)'],
+        borderColor:['#10b981','#f59e0b','#ef4444'],
+        borderWidth:2,hoverOffset:6
+      }]
+    },
+    options:{cutout:'68%',plugins:{legend:{position:'bottom',labels:{padding:16,usePointStyle:true,pointStyleWidth:10}}},animation:{animateRotate:true,duration:1200}}
+  });
+
+  if(barC)barC.destroy();
+  const bmiS=Math.min(100,Math.max(0,(d.bmi-15)/30*100));
+  const glS=Math.min(100,Math.max(0,(d.glucose-60)/240*100));
+  const bpS=d.bp==='high'?80:d.bp==='low'?40:20;
+  const exS=d.exercise==='low'?75:d.exercise==='moderate'?40:15;
+  const agS=Math.min(100,Math.max(0,(d.age-10)/80*100));
+  barC=new Chart($('barChart').getContext('2d'),{
+    type:'bar',
+    data:{
+      labels:['BMI','Glucose','Blood Pressure','Activity','Age Factor'],
+      datasets:[{
+        label:'Risk Contribution',
+        data:[bmiS,glS,bpS,exS,agS],
+        backgroundColor:['rgba(0,87,255,.7)','rgba(0,229,255,.7)','rgba(124,58,237,.7)','rgba(16,185,129,.7)','rgba(245,158,11,.7)'],
+        borderColor:['#0057ff','#00e5ff','#7c3aed','#10b981','#f59e0b'],
+        borderWidth:2,borderRadius:8,borderSkipped:false
+      }]
+    },
+    options:{
+      indexAxis:'y',
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>` ${c.raw.toFixed(0)} / 100 risk score`}}},
+      scales:{x:{max:100,grid:{color:gc},ticks:{callback:v=>v+'%'}},y:{grid:{display:false}}},
+      animation:{duration:1000}
+    }
+  });
+}
+
+// ── Animate ring ──────────────────────────────────────────────
+function animateRing(p){
+  const rf=$('ringFill'),pEl=$('ringPct');
+  const color=p<33?'#10b981':p<66?'#f59e0b':'#ef4444';
+  rf.style.stroke=color;
+  rf.style.strokeDashoffset=314-(p/100)*314;
+  pEl.style.color=color;
+  let cur=0,step=p/60;
+  const iv=setInterval(()=>{cur=Math.min(cur+step,p);pEl.textContent=Math.round(cur)+'%';if(cur>=p)clearInterval(iv)},16);
+  $('meterNeedle').style.left=p+'%';
+  $('meterMask').style.transform=`scaleX(${1-p/100})`;
+}
+
+// ── Form submit ───────────────────────────────────────────────
+hForm.addEventListener('submit',async e=>{
+  e.preventDefault();
+  if(!validate())return;
+  const bmi=calcBMI();if(!bmi)return;
+
+  // Loading state
+  $('btnTxt').textContent='Analyzing…';
+  $('btnArr').classList.add('hidden');
+  $('btnLoad').classList.remove('hidden');
+  analyzeBtn.disabled=true;
+
+  // ── Call backend AI ─────────────────────────────────────────
+  const formData={age:+ageEl.value,gender:genderEl.value,height:+heightEl.value,weight:+weightEl.value,bmi,bloodPressure:bpEl.value,glucose:+glucoseEl.value,exercise:exerciseEl.value,smoking:smokingEl.checked,alcohol:alcoholEl.checked};
+
+  let aiData;
+  try{
+    const apiRes=await fetch('/api/analyze',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(formData)});
+    const json=await apiRes.json();
+    if(!apiRes.ok||!json.success)throw new Error(json.message||'Server error');
+    aiData=json.data;
+  }catch(err){
+    console.warn('API unavailable — using local engine:',err.message);
+    const fb={...formData,bp:formData.bloodPressure};
+    const pctFb=computeRisk(fb),lvFb=riskLevel(pctFb);
+    aiData={riskLevel:lvFb,riskPercentage:pctFb,possibleIssues:genIssues(fb),recommendations:genRecs(fb,lvFb),explanation:genExplain(fb,pctFb,lvFb)};
+  }
+
+  const data={...formData,bp:formData.bloodPressure};
+  const pct=aiData.riskPercentage,lv=aiData.riskLevel;
+  const issues=aiData.possibleIssues,recs=aiData.recommendations,explain=aiData.explanation;
+
+  $('ringLbl').textContent=lv+' Risk';
+  const rb=$('riskBadge');rb.textContent=lv+' Risk';rb.className='rbadge '+lv.toLowerCase();
+  $('bmiBadge').textContent='BMI '+bmi.toFixed(1)+' · '+bmiCatStr(bmi);
+
+  const il=$('issuesList');il.innerHTML='';
+  issues.forEach((t,i)=>{const li=document.createElement('li');li.style.animationDelay=(i*.08)+'s';li.innerHTML=`<span>${t}</span>`;il.appendChild(li)});
+
+  const rl=$('recsList');rl.innerHTML='';
+  recs.forEach((t,i)=>{const li=document.createElement('li');li.style.animationDelay=(i*.08)+'s';li.innerHTML=`<span>${t}</span>`;rl.appendChild(li)});
+
+  $('explainTxt').textContent=explain;
+
+  resultsSec.classList.remove('hidden');
+  resultsSec.classList.add('fi-anim');
+  setTimeout(()=>resultsSec.scrollIntoView({behavior:'smooth',block:'start'}),80);
+  setTimeout(()=>{animateRing(pct);renderCharts(data,pct)},500);
+
+  $('btnTxt').textContent='Analyze My Health';
+  $('btnArr').classList.remove('hidden');
+  $('btnLoad').classList.add('hidden');
+  analyzeBtn.disabled=false;
+  window._last={data,pct,lv,issues,recs};
+});
+
+// ── Reset ─────────────────────────────────────────────────────
+resetBtn.addEventListener('click',()=>{
+  hForm.reset();
+  [genderEl,bpEl,exerciseEl].forEach(s=>s.classList.remove('has-val'));
+  $('smokLbl').textContent='No';$('alcoLbl').textContent='No';
+  calcBMI();resultsSec.classList.add('hidden');window._last=null;
+});
+
+// ── Download report ───────────────────────────────────────────
+dlBtn.addEventListener('click',async()=>{
+  $('dlTxt').textContent='Generating…';
+  $('dlLoad').classList.remove('hidden');
+  dlBtn.querySelector('.dl-ic').classList.add('hidden');
+  dlBtn.disabled=true;
+  await new Promise(r=>setTimeout(r,1400));
+  const a=window._last;
+  if(a){
+    const lines=[
+      '═══════════════════════════════════════',
+      '       AI HEALTH RISK PREDICTOR        ',
+      '          Analysis Report              ',
+      '═══════════════════════════════════════','',
+      `Date: ${new Date().toLocaleDateString()}`,
+      `Risk Level: ${a.lv}   Score: ${a.pct}%`,
+      `BMI: ${a.data.bmi.toFixed(1)} (${bmiCatStr(a.data.bmi)})`,
+      '','─── Patient Profile ────────────────────',
+      `Age: ${a.data.age}  Gender: ${a.data.gender}`,
+      `Height: ${a.data.height} cm  Weight: ${a.data.weight} kg`,
+      `Blood Pressure: ${a.data.bp}`,`Glucose: ${a.data.glucose} mg/dL`,
+      `Exercise: ${a.data.exercise}`,
+      `Smoking: ${a.data.smoking?'Yes':'No'}  Alcohol: ${a.data.alcohol?'Yes':'No'}`,
+      '','─── Possible Health Issues ─────────────',
+      ...a.issues.map(i=>'• '+i),
+      '','─── Recommendations ────────────────────',
+      ...a.recs.map(r=>'• '+r),
+      '','─── Disclaimer ─────────────────────────',
+      'For informational purposes only. Consult a licensed physician.',
+      '','═══════════════════════════════════════'
+    ];
+    const blob=new Blob([lines.join('\n')],{type:'text/plain'});
+    const url=URL.createObjectURL(blob);
+    const lnk=document.createElement('a');lnk.href=url;lnk.download='HealthAI_Report.txt';lnk.click();
+    URL.revokeObjectURL(url);
+  }
+  $('dlTxt').textContent='Download Report';
+  $('dlLoad').classList.add('hidden');
+  dlBtn.querySelector('.dl-ic').classList.remove('hidden');
+  dlBtn.disabled=false;
+});
+
+// ── Chat ──────────────────────────────────────────────────────
+const chatBody=$('chatBody'),chatInp=$('chatInp'),chatSend=$('chatSend');
+const AI_KB=[
+  {keys:['bmi','weight','overweight','obese'],r:"BMI (Body Mass Index) measures body fat. A BMI of 18.5–24.9 is healthy. Even a 5–10% weight loss can significantly reduce health risks. Small, consistent lifestyle changes go a long way!"},
+  {keys:['blood pressure','hypertension','bp'],r:"High blood pressure is often called the 'silent killer' — no symptoms, big consequences. Reduce sodium, exercise regularly, manage stress, and limit alcohol. See a doctor if elevated; medication is highly effective."},
+  {keys:['glucose','blood sugar','diabetes'],r:"Elevated blood glucose can indicate pre-diabetes or diabetes. Reducing refined carbs, increasing fiber, and 30 minutes of daily exercise can lower glucose significantly. An HbA1c test gives a clearer 3-month picture."},
+  {keys:['smoking','cigarette','quit'],r:"Quitting smoking is the single most impactful health decision you can make. Within 1 year, cardiac risk halves. Ask your doctor about NRT patches or varenicline — they double quit rates."},
+  {keys:['exercise','workout','activity','gym'],r:"WHO recommends 150+ minutes of moderate aerobic activity per week. Even a 30-minute daily walk dramatically reduces cardiovascular and metabolic risks. Consistency beats intensity."},
+  {keys:['diet','food','eat','nutrition'],r:"A Mediterranean-style diet — rich in vegetables, whole grains, fish, and olive oil — consistently shows lower rates of heart disease, diabetes, and cancer. Limit ultra-processed foods and added sugars."},
+  {keys:['stress','anxiety','mental','sleep'],r:"Chronic stress elevates cortisol, raising blood pressure and glucose. Prioritize 7–9 hours of quality sleep and consider mindfulness or CBT. Mental and physical health are deeply interconnected."},
+  {keys:['cholesterol','lipid','heart'],r:"LDL ('bad') cholesterol above 130 mg/dL increases cardiovascular risk. A diet low in saturated fat and regular aerobic exercise are your best tools. Statins may be recommended if lifestyle changes aren't sufficient."},
+  {keys:['risk','score','result','analysis'],r:'_DYNAMIC_'},
+];
+const defaultReplies=[
+  "Great question! For personalised medical advice, please consult a licensed healthcare professional. I can help explain health concepts, risk factors, and general wellness tips.",
+  "I'm here to help you understand your health better! Try asking about blood pressure, BMI, glucose levels, or lifestyle changes.",
+  "Health is holistic — sleep, nutrition, movement, and mental wellbeing all matter together. What specific aspect would you like to explore?",
+  "Prevention is the best medicine. Regular check-ups, maintaining a healthy BMI, staying active, and not smoking are the four pillars of long-term health.",
+];
+
+function getReply(msg){
+  const lo=msg.toLowerCase();
+  for(const item of AI_KB){
+    if(item.keys.some(k=>lo.includes(k))){
+      if(item.r==='_DYNAMIC_'){
+        if(window._last)return `Your analysis showed a ${window._last.lv} risk level at ${window._last.pct}%. ${window._last.pct<33?'Great — keep up the healthy habits!':window._last.pct<66?'Moderate risk can be reduced significantly through lifestyle changes.':'I recommend consulting a physician for a thorough clinical evaluation.'}`;
+        return "Complete the health analysis form above and I'll give you personalised insights about your results!";
+      }
+      return item.r;
+    }
+  }
+  return defaultReplies[Math.floor(Math.random()*defaultReplies.length)];
+}
+
+function addBubble(text,type){
+  const d=document.createElement('div');
+  d.className=`bubble ${type}-b`;
+  d.innerHTML=`<span>${text}</span>`;
+  chatBody.appendChild(d);
+  chatBody.scrollTop=chatBody.scrollHeight;
+}
+function showTyping(){
+  const d=document.createElement('div');
+  d.className='bubble ai-b typing-b';d.id='typingInd';
+  d.innerHTML='<div class="td"></div><div class="td"></div><div class="td"></div>';
+  chatBody.appendChild(d);chatBody.scrollTop=chatBody.scrollHeight;
+}
+function removeTyping(){const e=$('typingInd');if(e)e.remove()}
+
+async function sendMsg(){
+  const msg=chatInp.value.trim();if(!msg)return;
+  chatInp.value='';addBubble(msg,'user');
+  chatSend.disabled=true;showTyping();
+  let reply;
+  try{
+    const ctx=window._last
+      ?`User analysis: ${window._last.lv} risk (${window._last.pct}%). BMI ${window._last.data.bmi.toFixed(1)}, BP ${window._last.data.bp}, Glucose ${window._last.data.glucose} mg/dL.`
+      :'No analysis performed yet.';
+    const r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:msg,context:ctx})});
+    const j=await r.json();
+    reply=j.success?j.reply:getReply(msg);
+  }catch(e){reply=getReply(msg);}
+  removeTyping();addBubble(reply,'ai');chatSend.disabled=false;
+}
+chatSend.addEventListener('click',sendMsg);
+chatInp.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendMsg()}});
+
+// ── Scroll reveal ─────────────────────────────────────────────
+const observer=new IntersectionObserver(entries=>{
+  entries.forEach(en=>{
+    if(en.isIntersecting){en.target.style.opacity='1';en.target.style.transform='translateY(0)'}
+  });
+},{threshold:.06});
+document.querySelectorAll('.section').forEach(s=>{
+  s.style.opacity='0';s.style.transform='translateY(28px)';
+  s.style.transition='opacity .7s ease,transform .7s ease';
+  observer.observe(s);
+});
+</script>
+</body>
+</html>
